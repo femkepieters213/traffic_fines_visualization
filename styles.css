@@ -67,7 +67,7 @@ text {
 
 
 .legendPanel {
-  width: 260px;
+  width: 310px;
   flex-shrink: 0;
   padding: 14px;
   border: 1px solid #b5b5b5;
@@ -84,12 +84,128 @@ text {
   display: block;
 }
 
+/* ACTIVITY COUNTS HEADER */
+
+.activityCountsHeader {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  padding-right: 4px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  color: #777;
+  font: 11px sans-serif;
+}
+
+/* ACTIVITY MATCH MODE */
+
+.activityMatchOptions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+  font: 12px sans-serif;
+}
+
+.activityMatchLabel {
+  color: #635f5d;
+}
+
+.activityMatchOptions label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.activityMatchOptions input {
+  margin: 0;
+  accent-color: steelblue;
+  cursor: pointer;
+}
+
+
+/* ACTIVITY MATCH HELP ICON */
+
+.activityMatchHelp {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.activityMatchHelpIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid #999;
+  border-radius: 50%;
+  background: white;
+  color: #777;
+  font: 600 10px sans-serif;
+  cursor: help;
+}
+
+
+/* ACTIVITY MATCH TOOLTIP */
+
+.activityMatchTooltip {
+  display: none;
+  position: absolute;
+  top: 24px;
+  right: 0;
+  width: 210px;
+  padding: 12px;
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid #d9dfe5;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  color: #333;
+  font: 12px sans-serif;
+  line-height: 1.5;
+  z-index: 1001;
+}
+
+.activityMatchHelp:hover .activityMatchTooltip,
+.activityMatchHelp:focus-within .activityMatchTooltip {
+  display: block;
+}
+
 .legendItem {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   padding: 6px 4px;
   cursor: pointer;
-  font: 13px sans-serif;
+  font: 12px sans-serif;
+}
+
+.legendItem svg {
+  flex-shrink: 0;
+}
+
+.legendLabel {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activityCounts {
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 11px;
+  font-weight: normal;
+  color: #777;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .legendCircle {
@@ -131,10 +247,12 @@ text {
 }
 
 .casePanel {
-  width: 260px;
+  width: 100%;
   flex-shrink: 0;
+  flex-grow: 1;
   padding: 14px;
-  border: 1px solid #b5b5b5;
+  border: 1px solid #d9dfe5;
+  border-radius: 6px;
   background: white;
   box-sizing: border-box;
   font-family: sans-serif;
@@ -149,79 +267,6 @@ text {
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 12px;
-}
-
-.amountInputs > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.amountInputslabel {
-  display: block;
-  font-size: 12px;
-  margin-bottom: 5px;
-  color: #635f5d;
-}
-
-.amountInputs input {
-  width: 100%;
-  padding: 6px;
-  box-sizing: border-box;
-  border: 1px solid #b5b5b5;
-  font-size: 13px;
-}
-
-.amountSliders input {
-  display: block;
-  width: 100%;
-  margin: 8px 0;
-  accent-color: steelblue;
-  cursor: pointer;
-}
-
-.articleDropdown {
-  position: relative;
-}
-
-#articleDropdownButton {
-  width: 100%;
-  padding: 8px;
-  text-align: left;
-  background: white;
-  border: 1px solid #b5b5b5;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.articleDropdownContent {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  max-height: 220px;
-  overflow-y: auto;
-  background: white;
-  border: 1px solid #b5b5b5;
-  box-sizing: border-box;
-  z-index: 1;
-}
-
-.articleDropdownContent.open {
-  display: block;
-}
-
-.articleOption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.articleOption:hover {
-  background: #eeeeee;
 }
 
 #resetActivities,
@@ -243,153 +288,19 @@ text {
   margin-top: 8px;
 }
 
-/* DUAL RANGE SLIDER */
-
-.amountSliders {
-  position: relative;
-  width: 100%;
-  height: 30px;
-  margin-top: 18px;
-}
-
-/* GREY BACKGROUND TRACK */
-
-.amountSliderTrack {
-  position: absolute;
-  top: 12px;
-  left: 0;
-  right: 0;
-  height: 6px;
-  background-color: #b5b5b5;
-  border-radius: 4px;
-  z-index: 1;
-}
-
-/* BLUE SELECTED RANGE */
-
-.amountSliderSelected {
-  position: absolute;
-  top: 12px;
-  left: 0;
-  width: 100%;
-  height: 6px;
-  background-color: steelblue;
-  border-radius: 4px;
-  z-index: 2;
-  pointer-events: none;
-}
-
-/* RANGE INPUTS */
-
-.amountSliders input[type="range"] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 30px;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  appearance: none;
-  pointer-events: none;
-  z-index: 3;
-}
-
-/* REMOVE BROWSER TRACK */
-
-.amountSliders input::-webkit-slider-runnable-track {
-  background: transparent;
-  border: none;
-}
-
-.amountSliders input::-moz-range-track {
-  background: transparent;
-  border: none;
-}
-
-/* SLIDER HANDLES */
-
-.amountSliders input::-webkit-slider-thumb {
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  background: white;
-  border: 2px solid steelblue;
-  border-radius: 50%;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.amountSliders input::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  background: white;
-  border: 2px solid steelblue;
-  border-radius: 50%;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-#minAmountSlider {
-  z-index: 4;
-}
-
-#maxAmountSlider {
-  z-index: 3;
-}
-
-/* AMOUNT SLIDER LABELS */
-
-.amountSliderLabels {
-  position: relative;
-  width: 100%;
-  height: 24px;
-  margin-top: 2px;
-  font-family: sans-serif;
-}
-
-.amountSliderLabel {
-  position: absolute;
-  top: 4px;
-  font-size: 11px;
-  color: #635f5d;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-
-.amountSliderLabel:first-child {
-  transform: translateX(0);
-}
-
-.amountSliderLabel:last-child {
-  transform: translateX(-100%);
-}
-
-.amountSliderLabel::before {
-  content: "";
-  position: absolute;
-  height: 4px;
-  width: 1px;
-  background: #999;
-  top: -7px;
-  left: 50%;
-}
 
 /* MINIMUM AND MAXIMUM LABELS NEXT TO EACH OTHER */
-.amountInputs,
 .durationInputs {
   display: flex;
   gap: 12px;
   width: 100%;
 }
 
-.amountInputs > div,
 .durationInputs > div {
   flex: 1;
   min-width: 0;
 }
 
-.amountInputs label,
 .durationInputs label {
   display: block;
   font-size: 12px;
@@ -397,7 +308,6 @@ text {
   color: #635f5d;
 }
 
-.amountInputs input,
 .durationInputs input {
   width: 100%;
   padding: 6px;
@@ -481,11 +391,13 @@ text {
   pointer-events: auto;
 }
 
-#minDurationSlider {
+#minDurationSlider,
+#minEventCountSlider {
   z-index: 4;
 }
 
-#maxDurationSlider {
+#maxDurationSlider,
+#maxEventCountSlider {
   z-index: 3;
 }
 
@@ -524,7 +436,101 @@ text {
   left: 50%;
 }
 
+/* NUMBER OF EVENTS FILTER */
+
+.eventCountMode {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.eventCountMode label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.eventCountMode input {
+  margin: 0;
+  accent-color: steelblue;
+  cursor: pointer;
+}
+
+/* EXACT NUMBER SLIDER */
+.exactEventCountSlider {
+  position: relative;
+  width: 100%;
+  height: 30px;
+  margin-top: 18px;
+}
+
+.exactEventCountSlider input[type="range"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* EXACT NuMBER SLIDER TRACK */
+
+.exactEventCountSlider input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: #b5b5b5;
+  border-radius: 4px;
+}
+
+.exactEventCountSlider input::-moz-range-track {
+  height: 6px;
+  background: #b5b5b5;
+  border-radius: 4px;
+}
+
+/* EXACT NUMBER SLIDER HANDLE */
+.exactEventCountSlider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  background: white;
+  border: 2px solid steelblue;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.exactEventCountSlider input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: white;
+  border: 2px solid steelblue;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* HIDE INACTIVE FILTER CONTROLS */
+#eventCountRangeControls[hidden],
+#eventCountExactControls[hidden] {
+  display: none !important;
+}
+
+
 /* FILTER PANEL LAYOUT */
+
+.caseColumn {
+  width: 210px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 
 .filterArea {
   display: flex;
@@ -536,7 +542,7 @@ text {
 
 .filterPanels {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 20px;
 }
 
@@ -560,7 +566,7 @@ text {
   background: #f3f5f7;
   border: 1px solid #e1e4e8;
   border-radius: 4px;
-  padding: 14px 6px;
+  padding: 7px 6px;
   text-align: center;
   min-width: 0;
 }
@@ -577,6 +583,111 @@ text {
   font-size: 11px;
   line-height: 1.4;
   color: #635f5d;
+}
+
+/* TIME STATISTICS SECTION */
+
+.timeStatisticsSection {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #ddd;
+}
+
+
+/* TIME STATISTICS HEADER */
+
+.timeStatisticsHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.timeStatisticsTitle {
+  margin: 0;
+}
+
+
+/* SELECTED ACTIVITIES AND INSTRUCTIONS */
+
+.timeStatisticsSelection {
+  min-height: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-bottom: 5px;
+  text-align: center;
+  font-size: 12px;
+}
+
+#timeStatisticsMessage {
+  color: #777;
+  line-height: 1.4;
+}
+
+#timeActivityPair {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#timeActivityPair[hidden],
+#timeStatisticsMessage[hidden] {
+  display: none !important;
+}
+
+.timeActivityLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.timeActivityDot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.timeActivityArrow {
+  color: #777;
+  font-size: 16px;
+  margin: 0 4px;
+}
+
+
+/* TIME STATISTICS CARDS */
+
+.timeStatisticsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.timeStatisticsGrid .keyNumberCard {
+  padding: 7px 6px;
+}
+
+.timeStatisticsGrid .keyNumberValue {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+
+/* NUMBER OF CASES INCLUDED */
+
+.timeStatisticsCaseCount {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #777;
+  text-align: center;
 }
 
 /* EVENT TOOLTIP */
@@ -672,6 +783,36 @@ text {
   margin-bottom: 3px;
 }
 
+/* TIME BETWEEN CONSECUTIVE EVENTS */
+
+.tooltipSequenceTime {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  color: #777;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.tooltipSequenceConnector {
+  display: block;
+  width: 9px;
+  height: 14px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.tooltipSequenceConnector::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #b5b5b5;
+}
+
 /* CASE VISIBILITY OPTION */
 
 .caseVisibilitySection {
@@ -696,11 +837,12 @@ text {
 
 .displayOptionsPanel {
   width: 100%;
-  box-sizing: border-box;
-  padding: 14px 16px;
-  background: #fff;
+  flex-shrink: 0;
+  padding: 14px;
+  background: white;
   border: 1px solid #d9dfe5;
   border-radius: 6px;
+  box-sizing: border-box;
 }
 
 .displayOptionsTitle {
@@ -712,16 +854,18 @@ text {
 
 .displayOptionsCheckbox {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   font-family: sans-serif;
   font-size: 13px;
+  line-height: 1.4;
   cursor: pointer;
 }
 
 .displayOptionsCheckbox input {
   cursor: pointer;
-  margin: 0;
+  margin: 2px 0 0 0;
+  flex-shrink: 0;
 }
 
 /* CONSISTENT PANEL BORDERS */
@@ -832,28 +976,28 @@ text {
 }
 
 .mentalLoadScale {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 3px;
+  width: 100%;
+  margin-top: 20px;
 }
 
-.mentalLoadButton {
-  min-width: 0;
-  height: 30px;
-  padding: 0;
-  background: #f3f5f7;
-  border: 1px solid #d9dfe5;
-  border-radius: 4px;
+.mentalLoadSlider {
+  width: 100%;
+  margin: 0;
+  accent-color: steelblue;
   cursor: pointer;
-  font-size: 12px;
 }
 
-.mentalLoadButton.selected {
-  background: steelblue;
-  color: white;
-  border-color: steelblue;
+/* Geselecteerde waarde onder de slider */
+
+.mentalLoadValue {
+  text-align: center;
+  font-size: 13px;
   font-weight: 600;
+  color: #333;
+  margin-top: 12px;
 }
+
+/* Labels aan de uiteinden van de schaal */
 
 .mentalLoadLabels {
   display: flex;
@@ -898,4 +1042,57 @@ text {
 
 #experimentComplete p {
   line-height: 1.5;
+}
+
+/* EXPERIMENT NAVIGATION */
+
+/* Reset links en Next question rechts */
+.experimentNavigation {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #ddd;
+}
+
+/* Bestaande knopbreedtes overschrijven */
+.experimentNavigation button {
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Reset button */
+#resetExperiment {
+  padding: 10px 12px;
+  background: white;
+  color: #a33;
+  border: 1px solid #a33;
+  border-radius: 4px;
+  font: 13px sans-serif;
+  cursor: pointer;
+}
+
+#resetExperiment:hover {
+  background: #fff0f0;
+}
+
+/* Next question button */
+#nextQuestion {
+  width: auto;
+  padding: 11px 16px;
+  background: steelblue;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font: 600 13px sans-serif;
+  cursor: pointer;
+}
+
+#nextQuestion:hover {
+  background: #36749c;
 }

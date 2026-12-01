@@ -79,31 +79,40 @@ function renderMentalLoad() {
     // bestaande knoppen verwijderen
     container.replaceChildren();
 
-    // voor iedere score een knop aanmaken
-    for (let value = 1; value <= 10; value++) {
-        const button = document.createElement("button");
+    // slider aanmaken
+    const slider = document.createElement("input");
 
-        button.type = "button";
-        button.textContent = value;
-        button.className = "mentalLoadButton";
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = "100";
+    slider.step = "5";
 
-        // geselecteerde score visueel aanduiden
-        if (state.selectedLoad === value) {
-            button.classList.add("selected");
-        }
+    // de sliderstart visueel in het midden
+    // maar er is nog geen antwoord geregistreerd
+    slider.value = state.selectedLoad ?? 50;
+    slider.className = "mentalLoadSlider";
 
-        button.setAttribute("aria-pressed",
-            String(state.selectedLoad === value));
-        
-        // score registreren wanneer deelnemer deze aanklikt
-        button.addEventListener("click", () => {
-            state.selectedLoad = value;
-            saveState();
-            renderMentalLoad();
-        });
+    // geselecteerde waarde tonen
+    const valueLabel = document.createElement("div");
+    valueLabel.className = "mentalLoadValue";
 
-        container.appendChild(button);
-    }
+    valueLabel.textContent =
+      state.selectedLoad === null
+        ? "Select a value"
+        : `Selected value: ${state.selectedLoad}`;
+    
+    // waarde registreren wanneer de slider wordt aangepast
+    slider.addEventListener("input", function() {
+      state.selectedLoad = Number(this.value);
+
+      valueLabel.textContent =
+        `Selected value: ${state.selectedLoad}`;
+
+      saveState();
+    });
+
+    container.appendChild(slider);
+    container.appendChild(valueLabel);
 }
 
 // DISPLAY QUESTIONS
@@ -311,6 +320,29 @@ function newParticipant() {
   window.location.reload();
 }
 
+
+// RESET EXPERIMENT
+
+// huidige experimentgegevens verwijderen en visualisatie resetten
+function resetExperiment() {
+  
+  // bevestiging vragen om onbedoeld resetten te voorkomen
+  const confirmed = window.confirm(
+    "Are you sure you want to reset the experiment?" +
+    "All locally stored responses for this participant will be lost."
+  );
+
+  if(!confirmed) {
+    return;
+  }
+
+  // tijdelijk opgeslagen gegevens verwijderen
+  localStorage.removeItem(storageKey);
+
+  // pagina herladen om de visualisatie en vragen te resette
+  window.location.reload();
+}
+
 // EVENT LISTENERS
 
 // experiment starten
@@ -331,6 +363,9 @@ $("questionAnswer").addEventListener("input", function() {
   state.draftAnswer = this.value;
   saveState();
 });
+
+// resetknop activeren
+$("resetExperiment").addEventListener("click", resetExperiment);
 
 // INITIALIZATION
 

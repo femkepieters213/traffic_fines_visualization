@@ -116,19 +116,6 @@ csv('data_sample_1000.csv').then((data) => {
     endEvents.add(d);
   });
 
-  // CASE ATTRIBUTES
-
-  const caseAttributes = new Map();
-
-  data.forEach((d) => {
-
-    if (d.activity_id === 'Create Fine') {
-      caseAttributes.set(d.CASE_concept_name, {
-        initialAmount: Number(d.amount),
-        article: String(d.article).trim()
-      });
-    }
-  });
 
   // ACTIVITY SEQUENCE PER CASE
 
@@ -147,6 +134,19 @@ csv('data_sample_1000.csv').then((data) => {
   eventsByCase.forEach((events) => {
     events.sort((a,b) =>
       d3.ascending(a.timestamp, b.timestamp)
+    );
+  });
+
+  // UNIQUE ACTIVITIES PER CASE
+
+  const activitiesByCase =  new Map();
+
+  eventsByCase.forEach((events, caseName) => {
+    activitiesByCase.set(
+      caseName,
+      new Set(
+        events.map(event => event.activity_id)
+      )
     );
   });
 
@@ -211,30 +211,6 @@ csv('data_sample_1000.csv').then((data) => {
       );
     }
 
-    // SORT BY INITIAL FINE AMOUNT
-    else if (sortType === 'fineAmount') {
-
-      const amountA =
-        caseAttributes.get(caseA)?.initialAmount;
-
-      const amountB =
-        caseAttributes.get(caseB)?.initialAmount;
-
-      const validA = Number.isFinite(amountA);
-      const validB = Number.isFinite(amountB);
-
-      // Missing values always at the bottom
-      if (!validA && !validB) {
-        comparison = 0;
-      } else if (!validA) {
-        return 1;
-      } else if (!validB) {
-        return -1;
-      } else {
-        comparison = ascending(amountA, amountB);
-      }
-    }
-
     // Use start time when values are equal
     if (comparison === 0) {
       return ascending(infoA.start, infoB.start);
@@ -296,6 +272,39 @@ csv('data_sample_1000.csv').then((data) => {
   // set om activiteiten in te bewaren
   const selectedActivities = new Set();
 
+
+  // acitivity match mode
+  let activityMatchMode = 'any';
+
+  // CHECK WHETHER A CASE MATCHES THE ACTIVITY SELECTION
+  function caseMatchesActivities(caseName) {
+    
+    // no selected activities means no activity restriction
+    if (selectedActivities.size === 0) {
+      return true;
+    }
+
+    // retrieve activities occuring in this case
+    const caseActivities =
+      activitiesByCase.get(caseName);
+
+    if (!caseActivities) {
+      return false;
+    }
+
+    // convert selected activities into an array
+    const selected =
+      Array.from(selectedActivities);
+
+    // ALL: every selected activity must occur
+    if(activityMatchMode === 'all') {
+      return selected.every(activity => caseActivities.has(activity));
+    }
+
+    // ANY: at least one selected activity must occur
+    return selected.some(activity => caseActivities.has(activity));
+  }
+
   const legend = select('#activityLegend');
 
   const legendItems = legend
@@ -321,6 +330,12 @@ csv('data_sample_1000.csv').then((data) => {
     .append('span')
     .attr('class', 'legendLabel')
     .text((d) => d);
+
+  // CASE AND EVENT COUNTS PER ACTIVITY
+  const legendCounts = legendItems
+    .append('span')
+    .attr('class', 'activityCounts')
+    .text('0 / 0');
 
   // GROEP WAARIN WE DE VISUALISATIE GAAN TEKENEN
   const g = svg
@@ -406,9 +421,8 @@ csv('data_sample_1000.csv').then((data) => {
     // hover-over activeren
     .on('mouseover', function (d) {
 
- const caseName = d.CASE_concept_name;
+  const caseName = d.CASE_concept_name;
   const info = caseInfo.get(caseName);
-  const attributes = caseAttributes.get(caseName);
   const caseEvents = eventsByCase.get(caseName);
 
   // CASE DURATION IN DAYS
@@ -437,31 +451,92 @@ csv('data_sample_1000.csv').then((data) => {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
 
-  // ACTIVITY SEQUENCE
+
+  // format time between consecutive events
+  function formatTimeDifference(milliseconds) {
+    
+    const seconds = milliseconds / 1000;
+    const minutes = seconds / 60;
+    const hours = minutes / 60;
+    const days = hours / 24;
+
+    function formatValue(value, unit, decimals) {
+
+    const rounded = Number(
+      value.toFixed(decimals)
+    );
+
+    return `${rounded} ${unit}${rounded === 1 ? '' : 's'}`;
+
+  }
+
+  if (seconds < 60) {
+    return formatValue(seconds, 'second', 1);
+  }
+
+  if (minutes < 60) {
+    return formatValue(minutes, 'minute', 1);
+  }
+
+  if (hours < 24) {
+    return formatValue(hours, 'hour', 1);
+  }
+
+  return formatValue(days, 'day', 1);
+
+  }
+
+
+  // ACTIVITY SEQUENCE WITH TIME DIFFERENCES
 
   const sequenceHTML = caseEvents
-    .map(event => `
-      <div class="tooltipSequenceItem">
-        <span class="tooltipDot"
+    .map((event, index) => {
+
+    // DISPLAY CURRENT EVENT
+
+      const eventHTML = `
+        <div class="tooltipSequenceItem">
+
+          <span class="tooltipDot"
           style="background:${colorScale(event.activity_id)}">
-        </span>
-        <span>${escapeHTML(event.activity_id)}</span>
-      </div>
-    `)
+          </span>
+
+          <span>${escapeHTML(event.activity_id)}</span>
+
+        </div>
+      `;
+
+
+    // NO TIME DIFFERENCE AFTER THE LAST EVENT
+      if (index === caseEvents.length - 1) {
+        return eventHTML;
+      }
+
+    // RETRIEVE THE NEXT EVENT
+      const nextEvent = caseEvents[index + 1];
+
+    // CALCULATE TIME DIFFERENCE
+      const timeDifference =
+        nextEvent.timestamp - event.timestamp;
+
+    // FORMAT TIME DIFFERENCE
+      const formattedTime =
+        formatTimeDifference(timeDifference);
+
+    // DISPLAY TIME DIFFERENCE
+      const timeHTML = `
+        <div class="tooltipSequenceTime">
+
+          <span class="tooltipSequenceConnector"></span>
+          <span>${formattedTime}</span>
+
+        </div>
+      `;
+
+      return eventHTML + timeHTML;
+    })
     .join('');
 
-  // CASE ATTRIBUTES
-
-  const amount =
-    attributes &&
-    Number.isFinite(attributes.initialAmount)
-      ? `€ ${attributes.initialAmount.toFixed(2)}`
-      : 'N/A';
-
-  const article =
-    attributes
-      ? escapeHTML(attributes.article)
-      : 'N/A';
 
   // UPDATE TOOLTIP
 
@@ -502,17 +577,12 @@ csv('data_sample_1000.csv').then((data) => {
         </div>
 
         <div class="tooltipStat">
-          <div class="tooltipStatLabel">Initial fine amount</div>
+          <div class="tooltipStatLabel">Number of events</div>
           <div class="tooltipStatValue">
-            ${escapeHTML(amount)}
+            ${info.eventCount}
           </div>
         </div>
       </div>
-
-      <div class="tooltipDivider"></div>
-
-      <div class="tooltipSectionTitle">Article</div>
-      <div>${article}</div>
 
       <div class="tooltipDivider"></div>
 
@@ -837,233 +907,6 @@ csv('data_sample_1000.csv').then((data) => {
   let selectedMinDuration = minimumDuration;
   let selectedMaxDuration = maximumDuration;
 
-  // amount settings
-
-  const allAmounts = Array.from(caseAttributes.values())
-    .map(d => d.initialAmount)
-    .filter(Number.isFinite);
-
-  const minimumAmount = Math.min(...allAmounts);
-  const maximumAmount = Math.max(...allAmounts);
-
-  let selectedMinAmount = minimumAmount;
-  let selectedMaxAmount = maximumAmount;
-
-  const selectedArticles = new Set();
-
-  // INPUT ELEMENTS
-
-  const minAmountInput =
-    document.getElementById('minAmount');
-
-  const maxAmountInput =
-    document.getElementById('maxAmount');
-
-  const minAmountSlider =
-    document.getElementById('minAmountSlider');
-
-  const maxAmountSlider =
-    document.getElementById('maxAmountSlider');
-
-  // NONLINEAR AMOUNT SLIDER
-
-  const sliderSteps = 1000;
-
-  // The first 75% represents amounts from minimum to 60
-  const sliderPivot = Math.min(
-    60,
-    maximumAmount
-  );
-
-  const pivotPosition = 0.75;
-
-  // Slider position to actual amount
-
-  function sliderToAmount(position) {
-
-    const p = position / sliderSteps;
-
-    if (p <= pivotPosition) {
-
-      return minimumAmount +
-        (p / pivotPosition) *
-        (sliderPivot - minimumAmount);
-
-    }
-
-    return sliderPivot +
-      ((p - pivotPosition) / (1 - pivotPosition)) *
-      (maximumAmount - sliderPivot);
-
-  }
-
-  // Actual amount to slider position
-
-  function amountToSlider(amount) {
-
-    if (amount <= sliderPivot) {
-
-      if (sliderPivot === minimumAmount) {
-        return 0;
-      }
-
-      return (
-        (amount - minimumAmount) /
-        (sliderPivot - minimumAmount)
-      ) * pivotPosition * sliderSteps;
-
-    }
-
-    if (maximumAmount === sliderPivot) {
-      return sliderSteps;
-    }
-
-    return (
-      pivotPosition +
-      ((amount - sliderPivot) /
-        (maximumAmount - sliderPivot)) *
-        (1 - pivotPosition)
-    ) * sliderSteps;
-
-  }
-// LABELS FOR NONLINEAR AMOUNT SLIDER
-
-const sliderLabels = [
-  minimumAmount,
-    (minimumAmount + sliderPivot) / 2,
-    sliderPivot,
-    maximumAmount
-];
-
-const labelContainer =
-  document.getElementById('amountSliderLabels');
-
-sliderLabels.forEach((amount) => {
-
-  const label = document.createElement('span');
-  label.className = 'amountSliderLabel';
-
-  label.textContent = amount.toFixed(2);
-
-  const position = amountToSlider(amount);
-
-  label.style.left =
-    (position / sliderSteps * 100) + '%';
-
-  labelContainer.appendChild(label);
-
-});
-
-  // Selected range element
-
-  const selectedRange =
-    document.querySelector('.amountSliderSelected');
-
-  // Synchronize sliders, inputs and visual range
-
-  function syncAmountControls() {
-
-    minAmountInput.value =
-      selectedMinAmount.toFixed(2);
-
-    maxAmountInput.value =
-      selectedMaxAmount.toFixed(2);
-
-    const minPosition =
-      amountToSlider(selectedMinAmount);
-
-    const maxPosition =
-      amountToSlider(selectedMaxAmount);
-
-    minAmountSlider.value = minPosition;
-    maxAmountSlider.value = maxPosition;
-
-    selectedRange.style.left =
-      (minPosition / sliderSteps * 100) + '%';
-
-    selectedRange.style.width =
-      ((maxPosition - minPosition) /
-        sliderSteps * 100) + '%';
-
-  }
-
-  // Minimum slider
-
-  minAmountSlider.addEventListener('input', function() {
-
-    selectedMinAmount = Math.min(
-      sliderToAmount(Number(this.value)),
-      selectedMaxAmount
-    );
-
-    syncAmountControls();
-    updateActivityHighlight();
-
-  });
-
-  // Maximum slider
-
-  maxAmountSlider.addEventListener('input', function() {
-
-    selectedMaxAmount = Math.max(
-      sliderToAmount(Number(this.value)),
-      selectedMinAmount
-    );
-
-    syncAmountControls();
-    updateActivityHighlight();
-
-  });
-
-  // Manual minimum input
-
-  minAmountInput.addEventListener('change', function() {
-
-    const value = Number(this.value);
-
-    if (
-      this.value.trim() !== '' &&
-      Number.isFinite(value)
-    ) {
-
-      selectedMinAmount = Math.max(
-        minimumAmount,
-        Math.min(value, selectedMaxAmount)
-      );
-
-    }
-
-    syncAmountControls();
-    updateActivityHighlight();
-
-  });
-
-  // Manual maximum input
-
-  maxAmountInput.addEventListener('change', function() {
-
-    const value = Number(this.value);
-
-    if (
-      this.value.trim() !== '' &&
-      Number.isFinite(value)
-    ) {
-
-      selectedMaxAmount = Math.min(
-        maximumAmount,
-        Math.max(value, selectedMinAmount)
-      );
-
-    }
-
-    syncAmountControls();
-    updateActivityHighlight();
-
-  });
-
-  // Initialize slider
-
-  syncAmountControls();
 
   // nonlinear case duration slider
 
@@ -1150,7 +993,7 @@ sliderLabels.forEach((amount) => {
     const label = document.createElement('span');
     label.className = 'durationSliderLabel';
 
-    label.textContent = duration.toFixed(1);
+    label.textContent = Number(duration.toFixed(1));
 
     label.style.left = percentage + '%';
 
@@ -1275,127 +1118,373 @@ sliderLabels.forEach((amount) => {
 
   syncDurationControls();
 
+  // NUMBER OF EVENTS FILTER SETTINGS
+  const allEventCounts = Array.from(caseInfo.values())
+    .map(info => info.eventCount);
+  
+  const minimumEventCount = d3.min(allEventCounts);
+  const maximumEventCount = d3.max(allEventCounts);
 
-  // ARTICLE FILTER + SORTEREN OP FREQUENTIE
+  // DEFAULT FILTER MODE
+  let eventCountMode = 'range';
 
-  const articleCounts = new Map();
+  // SELECTED RANGE
+  let selectedMinEventCount = minimumEventCount;
+  let selectedMaxEventCount = maximumEventCount;
 
-  caseAttributes.forEach((attributes) => {
+  // SELECTED EXACT NUMBER
+  let selectedExactEventCount = minimumEventCount;
 
-    const article = attributes.article;
-
-    articleCounts.set(
-      article,
-      (articleCounts.get(article) || 0) + 1
+  // EVENT COUNTE FILTER ELEMENTS
+  const eventCountModeInputs =
+    document.querySelectorAll(
+      'input[name="eventCountMode"]'
     );
 
-  });
+  const eventCountRangeControls =
+    document.getElementById('eventCountRangeControls');
+  
+  const eventCountExactControls =
+    document.getElementById('eventCountExactControls');
 
-  const allArticles = Array.from(articleCounts.keys())
-    .sort((a, b) => {
+  // RANGE INPUTS
+  const minEventCountInput =
+    document.getElementById('minEventCount');
 
-      const frequencyDifference =
-        articleCounts.get(b) - articleCounts.get(a);
+  const maxEventCountInput =
+    document.getElementById('maxEventCount');
+  
+  const minEventCountSlider =
+    document.getElementById('minEventCountSlider');
+  
+  const maxEventCountSlider =
+    document.getElementById('maxEventCountSlider');
+  
+  const eventCountSelectedRange =
+    document.getElementById('eventCountSliderSelected');
 
-      if (frequencyDifference !== 0) {
-        return frequencyDifference;
-      }
+  const eventCountLabelContainer =
+    document.getElementById('eventCountSliderLabels');
 
-      return a.localeCompare(
-        b,
-        undefined,
-        { numeric: true }
-      );
+  // EXACT NUMBER INPUTS
+  const exactEventCountInput =
+    document.getElementById('exactEventCount');
 
-    });
+  const exactEventCountSlider =
+    document.getElementById('exactEventCountSlider');
 
-  const articleDropdownButton =
-    document.getElementById('articleDropdownButton');
+  const exactEventCountLabelContainer =
+    document.getElementById('exactEventCountSliderLabels');
 
-  const articleDropdownContent =
-    document.getElementById('articleDropdownContent');
+  
+  // SET EVENT COUNT LIMITS
 
-  // DROPDOWN AUTOMATISCH VULLEN
+  [
+    minEventCountInput,
+    maxEventCountInput,
+    minEventCountSlider,
+    maxEventCountSlider,
+    exactEventCountInput,
+    exactEventCountSlider
+  ].forEach(element => {
 
-  allArticles.forEach(article => {
+    element.min = minimumEventCount;
+    element.max = maximumEventCount;
+    element.step = 1;
 
-    const label = document.createElement('label');
-    label.className = 'articleOption';
-
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.value = article;
-
-    const text = document.createElement('span');
-    text.textContent = `${article} (${articleCounts.get(article)} cases)`;
-
-    label.appendChild(checkbox);
-    label.appendChild(text);
-
-    articleDropdownContent.appendChild(label);
-
-    checkbox.addEventListener('change', function() {
-
-      if (this.checked) {
-        selectedArticles.add(article);
-      } else {
-        selectedArticles.delete(article);
-      }
-
-      updateArticleButton();
-      updateActivityHighlight();
-
-    });
+    element.disabled =
+      minimumEventCount === maximumEventCount;
 
   });
 
-  function updateArticleButton() {
+  // EVENT COUNT SLIDER LABELS
 
-    if (selectedArticles.size === 0) {
-      articleDropdownButton.textContent = 'All articles ▼';
-    } else {
-      articleDropdownButton.textContent =
-        selectedArticles.size + ' article(s) selected ▼';
+  const eventCountRange =
+    maximumEventCount - minimumEventCount;
+
+  function eventCountToPercentage(count) {
+
+    if (eventCountRange === 0) {
+      return 0;
     }
+
+    return (
+      (count - minimumEventCount) /
+      eventCountRange
+    ) * 100;
 
   }
 
-  articleDropdownButton.addEventListener('click', function() {
-    articleDropdownContent.classList.toggle('open');
+  const eventCountLabels = Array.from(new Set([
+
+    minimumEventCount,
+
+    Math.round(minimumEventCount + eventCountRange / 3),
+
+    Math.round(minimumEventCount + eventCountRange * 2 / 3),
+
+    maximumEventCount
+
+  ]));
+
+
+  function renderEventCountLabels(container) {
+
+    container.innerHTML = '';
+
+    eventCountLabels.forEach(count => {
+
+      const label = document.createElement('span');
+
+      label.className = 'durationSliderLabel';
+      label.textContent = count;
+
+      const percentage =
+        eventCountToPercentage(count);
+
+      label.style.left = percentage + '%';
+
+      if (percentage === 0) {
+        label.style.transform = 'translateX(0)';
+      } else if (percentage === 100) {
+        label.style.transform = 'translateX(-100%)';
+      } else {
+        label.style.transform = 'translateX(-50%)';
+      }
+
+      container.appendChild(label);
+
+    });
+  }
+
+
+  // ADD LABELS TO BOTH SLIDERS
+
+  renderEventCountLabels(eventCountLabelContainer);
+  renderEventCountLabels(exactEventCountLabelContainer);
+
+  // SYNCHRONIZE EVENT COUNT CONTROLS
+
+  function syncEventCountControls() {
+
+    // Update selected filter mode
+
+    eventCountModeInputs.forEach(input => {
+      input.checked =
+        input.value === eventCountMode;
+    });
+
+
+    // Show active filter controls
+
+    eventCountRangeControls.hidden = eventCountMode !== 'range';
+    eventCountExactControls.hidden = eventCountMode !== 'exact';
+
+
+    // Synchronize range inputs
+
+    minEventCountInput.value = selectedMinEventCount;
+    maxEventCountInput.value = selectedMaxEventCount;
+    minEventCountSlider.value = selectedMinEventCount;
+    maxEventCountSlider.value = selectedMaxEventCount;
+
+    // Update selected range on slider
+
+    const minPosition = eventCountToPercentage(selectedMinEventCount);
+
+    const maxPosition = eventCountRange === 0
+      ? 100
+      : eventCountToPercentage(selectedMaxEventCount);
+
+    eventCountSelectedRange.style.left = minPosition + '%';
+    eventCountSelectedRange.style.width = (maxPosition - minPosition) + '%';
+
+
+    // Keep slider handles accessible
+
+    minEventCountSlider.style.zIndex = '4';
+
+    maxEventCountSlider.style.zIndex =
+      selectedMinEventCount === minimumEventCount &&
+      selectedMaxEventCount === minimumEventCount
+        ? '5'
+        : '3';
+
+
+    // Synchronize exact number inputs
+
+    exactEventCountInput.value = selectedExactEventCount;
+
+    exactEventCountSlider.value = selectedExactEventCount;
+
+  }
+
+  // CHANGE EVENT COUNT FILTER MODE
+
+  eventCountModeInputs.forEach(input => {
+
+    input.addEventListener('change', function() {
+
+      if (this.checked) {
+
+        eventCountMode = this.value;
+
+        syncEventCountControls();
+        updateActivityHighlight();
+
+      }
+    });
   });
 
-  // DROPDOWN SLUITEN BIJ KLIK ERBUITEN
+  // MINIMUM EVENT COUNT SLIDER
 
-  document.addEventListener('click', function(event) {
+  minEventCountSlider.addEventListener('input', function() {
 
-    if (!event.target.closest('.articleDropdown')) {
-      articleDropdownContent.classList.remove('open');
+    selectedMinEventCount = Math.min(
+      Number(this.value),
+      selectedMaxEventCount
+    );
+
+    syncEventCountControls();
+    updateActivityHighlight();
+
+  });
+
+
+  // MAXIMUM EVENT COUNT SLIDER
+
+  maxEventCountSlider.addEventListener('input', function() {
+
+    selectedMaxEventCount = Math.max(
+      Number(this.value),
+      selectedMinEventCount
+    );
+
+    syncEventCountControls();
+    updateActivityHighlight();
+
+  });
+
+
+  // MANUAL MINIMUM EVENT COUNT INPUT
+
+  minEventCountInput.addEventListener('change', function() {
+
+    const value = Number(this.value);
+
+    if (
+      this.value.trim() !== '' &&
+      Number.isFinite(value)
+    ) {
+
+      selectedMinEventCount = Math.max(
+        minimumEventCount,
+        Math.min(
+          Math.round(value),
+          selectedMaxEventCount
+        )
+      );
+
     }
 
+    syncEventCountControls();
+    updateActivityHighlight();
+
   });
+
+
+  // MANUAL MAXIMUM EVENT COUNT INPUT
+
+  maxEventCountInput.addEventListener('change', function() {
+
+    const value = Number(this.value);
+
+    if (
+      this.value.trim() !== '' &&
+      Number.isFinite(value)
+    ) {
+
+      selectedMaxEventCount = Math.min(
+        maximumEventCount,
+        Math.max(
+          Math.round(value),
+          selectedMinEventCount
+        )
+      );
+
+    }
+
+    syncEventCountControls();
+    updateActivityHighlight();
+
+  });
+
+  // EXACT EVENT COUNT SLIDER
+
+  exactEventCountSlider.addEventListener('input', function() {
+
+    selectedExactEventCount =
+      Number(this.value);
+
+    syncEventCountControls();
+    updateActivityHighlight();
+
+  });
+
+
+  // MANUAL EXACT EVENT COUNT INPUT
+
+  exactEventCountInput.addEventListener('change', function() {
+
+    const value = Number(this.value);
+
+    if (
+      this.value.trim() !== '' &&
+      Number.isFinite(value)
+    ) {
+
+      selectedExactEventCount = Math.max(
+        minimumEventCount,
+        Math.min(
+          Math.round(value),
+          maximumEventCount
+        )
+      );
+
+    }
+
+    syncEventCountControls();
+    updateActivityHighlight();
+
+  });
+
+
+  // INITIALIZE EVENT COUNT FILTER
+
+  syncEventCountControls();
 
   // RESET CASE FILTERS
 
   document.getElementById('resetCaseFilters')
     .addEventListener('click', function() {
 
-      selectedMinAmount = minimumAmount;
-      selectedMaxAmount = maximumAmount;
-
+      // reset case duration to its original range
       selectedMinDuration = minimumDuration;
       selectedMaxDuration = maximumDuration;
 
-      selectedArticles.clear();
+      // reset number of events
+      eventCountMode = 'range';
 
-      articleDropdownContent
-        .querySelectorAll('input[type="checkbox"]')
-        .forEach(checkbox => {
-          checkbox.checked = false;
-        });
+      selectedMinEventCount = minimumEventCount;
+      selectedMaxEventCount = maximumEventCount;
 
-      syncAmountControls();
+      selectedExactEventCount = minimumEventCount;
+
+      // synchronize filter controls
       syncDurationControls();
-      updateArticleButton();
+      syncEventCountControls();
+
+      // update highlighting and key numbers
       updateActivityHighlight();
 
     });
@@ -1413,6 +1502,205 @@ sliderLabels.forEach((amount) => {
     document.getElementById('highlightedCases');
 
   totalCasesElement.textContent = cases.length;
+
+  // TIME STATISTICS ELEMENTS
+
+const minimumTimeElement =
+  document.getElementById('minimumTime');
+
+const maximumTimeElement =
+  document.getElementById('maximumTime');
+
+const meanTimeElement =
+  document.getElementById('meanTime');
+
+const medianTimeElement =
+  document.getElementById('medianTime');
+
+const timeStatisticsMessage =
+  document.getElementById('timeStatisticsMessage');
+
+const timeStatisticsCaseCount =
+  document.getElementById('timeStatisticsCaseCount');
+
+
+// SELECTED ACTIVITY ELEMENTS
+
+const timeActivityPair =
+  document.getElementById('timeActivityPair');
+
+const timeActivityNameA =
+  document.getElementById('timeActivityNameA');
+
+const timeActivityNameB =
+  document.getElementById('timeActivityNameB');
+
+const timeActivityDotA =
+  document.getElementById('timeActivityDotA');
+
+const timeActivityDotB =
+  document.getElementById('timeActivityDotB');
+
+// CLEAR TIME STATISTICS VALUES
+function clearTimeStatisticsValues() {
+  minimumTimeElement.textContent = '—';
+  maximumTimeElement.textContent = '—';
+  meanTimeElement.textContent = '—';
+  medianTimeElement.textContent = '—';
+}
+
+// CALCULATE TIME STATISTICS
+
+function updateTimeStatistics(caseMatches) {
+
+  // CHECK NUMBER OF SELECTED ACTIVITIES
+
+  if (selectedActivities.size !== 2) {
+
+    clearTimeStatisticsValues();
+
+    timeActivityPair.hidden = true;
+
+    timeStatisticsMessage.hidden = false;
+
+    timeStatisticsMessage.textContent =
+      'Select exactly two activities to compare their timing.';
+
+    timeStatisticsCaseCount.textContent =
+      'Based on — cases';
+
+    return;
+
+  }
+
+
+  // RETRIEVE SELECTED ACTIVITIES
+
+  const [activityA, activityB] =
+    Array.from(selectedActivities);
+
+
+  // DISPLAY SELECTED ACTIVITIES
+
+  timeActivityNameA.textContent = activityA;
+
+  timeActivityNameB.textContent = activityB;
+
+  timeActivityDotA.style.background =
+    colorScale(activityA);
+
+  timeActivityDotB.style.background =
+    colorScale(activityB);
+
+  timeStatisticsMessage.hidden = true;
+
+  timeActivityPair.hidden = false;
+
+
+  // STORE ONE TIME DIFFERENCE PER CASE
+
+  const timeDifferences = [];
+
+
+  // LOOP THROUGH ALL CASES
+
+  eventsByCase.forEach((caseEvents, caseName) => {
+
+    // RESPECT THE CASE FILTERS
+
+    if (!caseMatches(caseEvents[0])) {
+      return;
+    }
+
+
+    // FIND FIRST OCCURRENCE OF ACTIVITY A
+
+    const firstEventA = caseEvents.find(event =>
+      activityValue(event) === activityA
+    );
+
+
+    // FIND FIRST OCCURRENCE OF ACTIVITY B
+
+    const firstEventB = caseEvents.find(event =>
+      activityValue(event) === activityB
+    );
+
+
+    // BOTH ACTIVITIES MUST OCCUR IN THE CASE
+
+    if (!firstEventA || !firstEventB) {
+      return;
+    }
+
+
+    // CALCULATE ABSOLUTE TIME DIFFERENCE
+
+    const differenceMilliseconds = Math.abs(
+      firstEventA.timestamp - firstEventB.timestamp
+    );
+
+
+    // CONVERT MILLISECONDS TO DAYS
+
+    const differenceDays =
+      differenceMilliseconds / (1000 * 60 * 60 * 24);
+
+
+    // STORE VALID TIME DIFFERENCE
+
+    if (Number.isFinite(differenceDays)) {
+      timeDifferences.push(differenceDays);
+    }
+
+  });
+
+
+  // DISPLAY NUMBER OF INCLUDED CASES
+
+  timeStatisticsCaseCount.textContent =
+    `Based on ${timeDifferences.length} ${
+      timeDifferences.length === 1 ? 'case' : 'cases'
+    }`;
+
+
+  // NO MATCHING CASES
+
+  if (timeDifferences.length === 0) {
+
+    clearTimeStatisticsValues();
+
+    return;
+
+  }
+
+
+  // CALCULATE SUMMARY STATISTICS
+
+  const minimumTime = d3.min(timeDifferences);
+
+  const maximumTime = d3.max(timeDifferences);
+
+  const meanTime = d3.mean(timeDifferences);
+
+  const medianTime = d3.median(timeDifferences);
+
+
+  // UPDATE TIME STATISTICS
+
+  minimumTimeElement.textContent =
+    minimumTime.toFixed(1);
+
+  maximumTimeElement.textContent =
+    maximumTime.toFixed(1);
+
+  meanTimeElement.textContent =
+    meanTime.toFixed(1);
+
+  medianTimeElement.textContent =
+    medianTime.toFixed(1);
+
+}
 
   // BEGIN FUNCTIE (VOOR HIGHLIGHT ACTIVITEITEN)
 // COMBINED HIGHLIGHTING
@@ -1437,23 +1725,6 @@ let previousVisibleCases = null;
 
       const caseName = d.CASE_concept_name;
 
-      const attributes = caseAttributes.get(caseName);
-
-      if (!attributes) return false;
-
-      // INITIAL FINE AMOUNT
-
-      const amountMatches =
-        Number.isFinite(attributes.initialAmount) &&
-        attributes.initialAmount >= selectedMinAmount &&
-        attributes.initialAmount <= selectedMaxAmount;
-
-      // ARTICLE
-
-      const articleMatches =
-        selectedArticles.size === 0 ||
-        selectedArticles.has(attributes.article);
-
       // CASE DURATION
 
       const duration = durationByCase.get(caseName);
@@ -1462,11 +1733,33 @@ let previousVisibleCases = null;
         Number.isFinite(duration) &&
         duration >= selectedMinDuration &&
         duration <= selectedMaxDuration;
+      
+      // NUMBER OF EVENTS
+
+      const eventCount =
+        caseInfo.get(caseName).eventCount;
+      
+      let eventCountMatches;
+
+      // RANGE FILTER
+
+      if (eventCountMode === 'range') {
+        eventCountMatches =
+          eventCount >= selectedMinEventCount &&
+          eventCount <= selectedMaxEventCount;
+      }
+
+      // EXACT NUMBER FILTER
+      else {
+        eventCountMatches =
+          eventCount === selectedExactEventCount;
+      }
+
+      // COMBINE CASE FILTERS
 
       return (
-        amountMatches &&
-        articleMatches &&
-        durationMatches
+        durationMatches &&
+        eventCountMatches
       );
 
     };
@@ -1474,27 +1767,82 @@ let previousVisibleCases = null;
     // CONTROLEREN OF EVENT GEKLEURD MOET WORDEN
 
     const isHighlighted = (d) => {
+    const caseName = d.CASE_concept_name;
 
-      const activityMatches =
-        nothingSelected ||
-        selectedActivities.has(activityValue(d));
+    // CHECK CASE ACTIVITY SELECTION
+    const caseActivityMatches =
+      caseMatchesActivities(caseName);
 
-      const positionMatches =
-        noEventFilter ||
-        (highlightStart && startEvents.has(d)) ||
-        (highlightEnd && endEvents.has(d));
+    // CHECK INDIVIDUAL EVENT ACTIVITY
+    const activityMatches =
+      nothingSelected ||
+      selectedActivities.has(activityValue(d));
 
-      return (
-        caseMatches(d) &&
-        activityMatches &&
-        positionMatches
-      );
+    // CHECK EVENT POSITION
+    const positionMatches =
+      noEventFilter ||
+      (highlightStart && startEvents.has(d)) ||
+      (highlightEnd && endEvents.has(d));
 
-    };
+    // COMBINE ALL CONDITIONS
+    return (
+      caseMatches(d) &&
+      caseActivityMatches &&
+      activityMatches &&
+      positionMatches
+    );
 
+  };
+
+  // CALCULATE CASE AND EVENT COUNTS PER ACTIVITY
+
+  const activityStatistics = new Map();
+
+  activities.forEach(activity => {
+    activityStatistics.set(activity, {
+      cases: new Set(),
+      events: 0
+    });
+  });
+
+  // CALCULATE STATISTICS FOR MATCHING CASES
+
+  eventsByCase.forEach((caseEvents, caseName) => {
+    // Respect case duration and number of events
+    if (!caseMatches(caseEvents[0])) {
+      return;
+    }
+
+    // Respect selected activities and ANY / ALL
+    if (!caseMatchesActivities(caseName)) {
+      return;
+    }
+
+    // Count all events within the matching case
+
+    caseEvents.forEach(event => {
+      const activity = activityValue(event);
+      const statistics =
+        activityStatistics.get(activity);
+
+      // Count individual events
+      statistics.events += 1;
+
+      // Count unique cases
+      statistics.cases.add(caseName);
+    });
+  });
+
+
+    // UPDATE ACTIVITY LEGEND COUNTS
+
+    legendCounts.text(activity => {
+      const statistics =
+        activityStatistics.get(activity);
+      return `${statistics.cases.size} / ${statistics.events}`;
+    });
 
     // COUNT CASES MATCHING CASE FILTERS
-
     const matchingCaseNames = new Set(
       data
         .filter(d => caseMatches(d))
@@ -1502,7 +1850,6 @@ let previousVisibleCases = null;
     );
 
     // COUNT CASES WITH HIGHLIGHTED EVENTS
-
     const highlightedCaseNames = new Set(
       data
         .filter(d => isHighlighted(d))
@@ -1516,11 +1863,15 @@ let previousVisibleCases = null;
     
     highlightedCasesElement.textContent =
       highlightedCaseNames.size;
+    
+    // UPDATE TIME STATISTICS
+
+    updateTimeStatistics(caseMatches);
 
 
-    // SHOW ONLY MATCHING CASES
+// SHOW ONLY MATCHING CASES
 
-    const showOnlyFiltered =
+const showOnlyFiltered =
   select('#showFilteredCases').property('checked');
 
 // Keep the current sorting settings
@@ -1536,15 +1887,12 @@ const sortedCases = sortCases(
   selectedDirection
 );
 
-// Find cases containing at least one selected activity
+// FIND CASES MATCHING THE ACTIVITY SELECTION
 
 const activityCaseNames = new Set(
-  data
-    .filter(d =>
-      nothingSelected ||
-      selectedActivities.has(activityValue(d))
-    )
-    .map(d => d.CASE_concept_name)
+  cases.filter(caseName =>
+    caseMatchesActivities(caseName)
+  )
 );
 
 // Combine case filters and activity selection
@@ -1644,28 +1992,43 @@ const visibleCaseNames = new Set(visibleCases);
       .raise();
 
     // ACTIVITY LEGEND BIJWERKEN
+    // fade only the activity labels
 
     legendItems
-      .style('opacity', (activity) => {
+      .select('.legendLabel')
+      .style('opacity', activity => {
 
-        return nothingSelected ||
+        return nothingSelected || 
           selectedActivities.has(activity)
-          ? 1
-          : 0.3;
-
-      });
-
-    legendItems
-      .style('font-weight', (activity) => {
+            ? 1
+            : 0.3;
+      })
+      .style('font-weight', activity => {
 
         return !nothingSelected &&
           selectedActivities.has(activity)
-          ? 'bold'
-          : 'normal';
-
+            ? '600'
+            : '400';
       });
 
+      // fade only the activity circles
+
+      legendItems
+        .select('svg')
+        .style('opacity', activity => {
+          return nothingSelected || 
+            selectedActivities.has(activity)
+              ? 1
+              : 0.3;
+        });
+
+      // keep all activity counts fully visible
+
+      legendCounts
+        .style('opacity',1)
+        .style('font-weight', 'normal');
   };
+
   // EINDE FUNCTIE (VOOR HIGHLIGHT ACTIVITEITEN)
 
   // meerdere activiteiten kunnen seelcteren
@@ -1681,6 +2044,19 @@ const visibleCaseNames = new Set(visibleCases);
   select('#resetActivities').on('click', function() {
     selectedActivities.clear();
     updateActivityHighlight();
+  });
+
+  // CHANGE ACTIVITY MATCH MODE
+  document.querySelectorAll(
+    'input[name="activityMatchMode"]'
+  ).forEach(input => {
+
+    input.addEventListener('change', function() {
+      if (this.checked) {
+        activityMatchMode = this.value;
+        updateActivityHighlight();
+      }
+    });
   });
 
   select('#highlightStart').on('change', function() {

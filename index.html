@@ -14,7 +14,6 @@
         <option value="startTime">Start time</option>
         <option value="duration">Case duration</option>
         <option value="eventCount">Number of events</option>
-        <option value="fineAmount">Initial fine amount</option>
       </select>
 
       <label for="sortDirection">Order:</label>
@@ -53,6 +52,113 @@
       Show all activities
     </button>
 
+    <!-- ACTIVITY MATCH MODE -->
+
+    <div class="activityMatchOptions">
+
+      <span class="activityMatchLabel">
+        Match:
+      </span>
+
+      <label
+        title="Cases containing at least one of the selected activities."
+      >
+        <input
+          type="radio"
+          name="activityMatchMode"
+          value="any"
+          checked
+        >
+        ANY
+      </label>
+
+      <label
+        title="Cases containing every selected activity."
+      >
+        <input
+          type="radio"
+          name="activityMatchMode"
+          value="all"
+        >
+        ALL
+      </label>
+
+      <span class="activityMatchHelp">
+
+        <button
+          type="button"
+          class="activityMatchHelpIcon"
+          aria-label="Explanation of ANY and ALL"
+          aria-describedby="activityMatchTooltip"
+        >
+          i
+        </button>
+
+        <span
+          class="activityMatchTooltip"
+          id="activityMatchTooltip"
+          role="tooltip"
+        >
+
+          <strong>ANY:</strong>
+          Cases containing at least one of the selected
+          activities.
+
+          <br><br>
+
+          <strong>ALL:</strong>
+          Cases containing every selected activity.
+
+        </span>
+
+      </span>
+
+    </div>
+
+    <!-- ACTIVITY COUNTS HEADER -->
+
+    <div class="activityCountsHeader">
+
+      <span>Cases / Events</span>
+
+      <span class="activityMatchHelp">
+
+        <button
+          type="button"
+          class="activityMatchHelpIcon"
+          aria-label="Explanation of Cases and Events"
+          aria-describedby="activityCountsTooltip"
+        >
+          i
+        </button>
+
+        <span
+          class="activityMatchTooltip"
+          id="activityCountsTooltip"
+          role="tooltip"
+        >
+
+          <strong>Cases:</strong>
+          Number of matching cases containing the activity.
+
+          <br><br>
+
+          <strong>Events:</strong>
+          Total number of occurrences of the activity
+          within the matching cases.
+
+          <br><br>
+
+          If the number of events exceeds the number
+          of cases, the activity occurs more than once
+          in at least one case.
+
+        </span>
+
+      </span>
+
+    </div>
+
     <div id="activityLegend"></div>
 
     <div class="eventFilterSelection">
@@ -71,68 +177,13 @@
 
   </div>
 
-  <!-- CASES PANEL -->
-  <div class="casePanel">
+  <!-- RIGHT FILTER COLUMN -->
+  <div class="caseColumn">
+
+    <!-- CASES PANEL -->
+    <div class="casePanel">
 
     <div class="legendTitle">Cases</div>
-
-    <div class="caseFilterSection">
-      <div class="caseFilterTitle">
-        Initial fine amount
-      </div>
-
-      <div class="amountInputs">
-        <div>
-          <label for="minAmount">Minimum</label>
-          <input
-            type="number"
-            id="minAmount"
-            step="2"
-            value="18.78"
-          >
-        </div>
-
-        <div>
-          <label for="maxAmount">Maximum</label>
-          <input
-            type="number"
-            id="maxAmount"
-            step="2"
-            value="687.75"
-          >
-        </div>
-      </div>
-
-      <div class="amountSliders">
-
-        <div class="amountSliderTrack"></div>
-        <div class="amountSliderSelected"></div>
-
-        <input
-          type="range"
-          id="minAmountSlider"
-          min="0"
-          max="1000"
-          step="1"
-          value="0"
-          aria-label="Minimum fine amount"
-        >
-
-        <input
-          type="range"
-          id="maxAmountSlider"
-          min="0"
-          max="1000"
-          step="1"
-          value="1000"
-          aria-label="Maximum fine amount"
-        >
-      </div>
-
-      <div class="amountSliderLabels" id="amountSliderLabels"></div>
-
-    </div>
-
 
     <!-- CASE DURATION FILTER-->
      <div class="caseFilterSelection">
@@ -192,46 +243,160 @@
         id="durationSliderLabels">
       </div>
 
-     </div>
-
-
-    <!-- ARTICLE -->
-    <div class="caseFilterSection">
-      <div class="caseFilterTitle">Article</div>
-
-      <div class="articleDropdown">
-        <button id="articleDropdownButton">
-          All articles
-        </button>
-
-        <div
-          id="articleDropdownContent"
-          class="articleDropdownContent">
-        </div>
-      </div>
     </div>
 
-    <button id="resetCaseFilters">
-      Reset case filters
-    </button>
+    <!-- NUMBER OF EVENTS FILTER-->
+    <div class="caseFilterSection">
 
-  </div>
+      <div class="caseFilterTitle">
+        Number of events
+      </div>
+
+      <!-- FILTER MODE -->
+      <div class="eventCountMode">
+
+        <label>
+          <input 
+          type="radio"
+          name="eventCountMode"
+          value="range"
+          checked
+          >
+          Range
+        </label>
+
+        <label>
+          <input
+          type="radio"
+          name="eventCountMode"
+          value="exact"
+          >
+          Exact number
+        </label>
+      </div>
+
+      <!-- RANGE FILTER-->
+      <div id="eventCountRangeControls">
+        <div class="durationInputs">
+
+          <div>
+            <label for="minEventCount">Minimum</label>
+            <input
+            type="number"
+            id="minEventCount"
+            step="1"
+            >
+          </div>
+
+          <div>
+            <label for="maxEventCount">Maximum</label>
+            <input
+            type="number"
+            id="maxEventCount"
+            step="1"
+            >
+          </div>
+        </div>
+
+        <div class="durationSliders">
+          <div class="durationSliderTrack"></div>
+
+          <div
+            class="durationSliderSelected"
+            id="eventCountSliderSelected">
+          </div>
+
+          <input
+          type="range"
+          id="minEventCountSlider"
+          step="1"
+          aria-label="Minimum number of events"
+          >
+
+          <input
+          type="range"
+          id="maxEventCountSlider"
+          step="1"
+          aria-label="Maximum number of events"
+          >
+        </div>
+
+        <div
+          class="durationSliderLabels"
+          id="eventCountSliderLabels">
+        </div>
+      </div>
+
+      <!-- EXACT NUMBER FILTER -->
+
+      <div id="eventCountExactControls" hidden>
+
+        <div class="durationInputs">
+
+          <div>
+            <label for="exactEventCount">
+              Exact number of events
+            </label>
+
+            <input
+            type="number"
+            id="exactEventCount"
+            step="1"
+            >
+          </div>
+
+        </div>
+
+        <div class="exactEventCountSlider">
+          
+          <input
+          type="range"
+          id="exactEventCountSlider"
+          step="1"
+          aria-label="Exact number of events"
+          >
+        </div>
+
+        <div
+          class="durationSliderLabels"
+          id="exactEventCountSliderLabels">
+        </div>
+
+      </div>
+
+     </div>
+
+  <button id="resetCaseFilters">
+        Reset case filters
+      </button>
+
+    </div> <!-- END CASE PANEL -->
+
+
+    <!-- DISPLAY OPTIONS PANEL -->
+
+    <div class="displayOptionsPanel">
+
+      <div class="legendTitle">
+        Display options
+      </div>
+
+      <label
+        class="displayOptionsCheckbox"
+        title="Only show cases matching the case filters and activity selection."
+      >
+        <input type="checkbox" id="showFilteredCases">
+        Show only matching cases
+      </label>
+
+    </div> <!-- END DISPLAY OPTIONS PANEL -->
+
+  </div> <!-- END CASE COLUMN -->
 
   </div> <!-- END FILTER PANELS -->
+   
 
-  <!-- DISPLAY OPTION PANEL-->
-
-  <div class="displayOptionsPanel">
-
-    <div class="displayOptionsTitle">Display options</div>
-
-    <label class="displayOptionsCheckbox">
-      <input type="checkbox" id="showFilteredCases">
-      Show only matching cases
-    </label>
-
-  </div>
-
+  
   
 
   <!-- KEY NUMBERS -->
@@ -239,7 +404,6 @@
   <div class="keyNumbersPanel">
 
     <div class="legendTitle">Key numbers</div>
-
     <div class="keyNumbersGrid">
 
       <div class="keyNumberCard">
@@ -252,14 +416,119 @@
         <div class="keyNumberLabel">Cases matching case filters</div>
       </div>
 
-    <div class="keyNumberCard">
-      <div class="keyNumberValue" id="highlightedCases">0</div>
-      <div class="keyNumberLabel">Cases with highlighted events</div>
+      <div class="keyNumberCard">
+        <div class="keyNumberValue" id="highlightedCases">0</div>
+        <div class="keyNumberLabel">Cases with highlighted events</div>
+      </div>
     </div>
 
+    <!-- TIME BETWEEN SELECTED ACTIVITIES -->
+    
+    <div class="timeStatisticsSection">
+      <div class="timeStatisticsHeader">
+        <div class="legendTitle timeStatisticsTitle">
+          Time between selected activities
+        </div>
+
+        <span class="activityMatchHelp">
+
+          <button
+            type="button"
+            class="activityMatchHelpIcon"
+            aria-label="Explanation of time statistics"
+            aria-describedby="timeStatisticsTooltip"
+            >
+            i
+          </button>
+
+          <span
+            class="activityMatchTooltip"
+            id="timeStatisticsTooltip"
+            role="tooltip"
+          >
+            Calculated using the absolute time difference
+            between the first occurrence of each selected
+            activity.
+
+            <br><br>
+
+            Only cases containing both activities and
+            matching the case filters are included.
+          </span>
+
+        </span>
+      </div>
+
+      <!-- SELECTED ACTIVITIES OR INSTRUCTION -->
+      <div class="timeStatisticsSelection">
+        <div id="timeStatisticsMessage" role="status">
+          Select exactly two activities to compare their timing
+        </div>
+
+        <div id="timeActivityPair" hidden>
+
+          <span class="timeActivityLabel">
+            <span
+              class="timeActivityDot"
+              id="timeActivityDotA">
+            </span>
+            
+            <span id="timeActivityNameA"></span>
+          </span>
+
+          <span class="timeActivityArrow">↔</span>
+          
+          <span class="timeActivityLabel">
+            <span
+              class="timeActivityDot"
+              id="timeActivityDotB">
+            </span>
+
+            <span id="timeActivityNameB"></span>
+          </span>
+
+        </div>
+      </div>
+
+      <!-- TIME STATISTICS -->
+
+      <div class="timeStatisticsGrid">
+
+        <div class="keyNumberCard">
+          <div class="keyNumberValue" id="minimumTime">—</div>
+          <div class="keyNumberLabel">Minimum (days)</div>
+        </div>
+
+        <div class="keyNumberCard">
+          <div class="keyNumberValue" id="maximumTime">—</div>
+          <div class="keyNumberLabel">Maximum (days)</div>
+        </div>
+
+        <div class="keyNumberCard">
+          <div class="keyNumberValue" id="meanTime">—</div>
+          <div class="keyNumberLabel">Mean (days)</div>
+        </div>
+
+        <div class="keyNumberCard">
+          <div class="keyNumberValue" id="medianTime">—</div>
+          <div class="keyNumberLabel">Median (days)</div>
+        </div>
+      </div>
+
+      <!-- NUMBER OF CASES INCLUDED -->
+
+      <div
+        class="timeStatisticsCaseCount"
+        id="timeStatisticsCaseCount"
+      >
+        Based on — cases
+      </div>
+
     </div>
-  </div>
-</div> <!-- END FILTER AREA-->
+
+  </div> <!-- END KEY NUMBERS PANEL -->
+
+</div> <!-- END FILTER AREA -->
 
 <!-- EXPERIMENT PANEL -->
  <div class="experimentPanel">
@@ -299,12 +568,13 @@
         ></textarea>
     </div>
 
-    <div class="mentalLoudSection">
-      <div class="experimentTitle">Mental load</div>
+    <div class="mentalLoadSection">
+      <div class="experimentTitle">Mental demand</div>
 
       <p>
-        How mentally demanding was this question? 
-        Indicate your mental load on a scale from 1 to 10.
+        How much mental and perceptual activity was required 
+        (e.g. tinking, deciding, calculating, looking, searching, etc.)?
+        Was the task easy or demanding, simple or complex, searching or forgiving?
       </p>
 
       <div class="mentalLoadScale" id="mentalLoadScale"></div>
@@ -315,8 +585,18 @@
       </div>
     </div>
 
-    <button id="nextQuestion">Next question</button>
-    <p id="experimentMessage" role="status"></p>
+    <!-- EXPERIMENT NAVIGATION -->
+     <div class="experimentNavigation">
+      <button id="resetExperiment" type="button">
+        Reset experiment
+      </button>
+
+      <button id="nextQuestion" type="button">
+        Next question
+      </button>
+     </div>
+
+     <p id="experimentMessage" role="status"></p>
 
   </div>
 
