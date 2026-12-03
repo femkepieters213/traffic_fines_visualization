@@ -535,6 +535,33 @@
 
   <div id="participantSetup">
     <div class="experimentTitle">Analysis tasks</div>
+
+    <!-- experiment introduction -->
+    <div class="experimentIntroduction">
+      <p>
+        In this part of the experiment, you will be asked
+        to complete 7 analysis tasks using the dotted chart.
+      </p>
+
+      <p>
+        For each task, please provide your answer in the designated
+        text field and indicate how mentally demanding you experienced
+        the task.
+      </p>
+
+      <p>
+        There is no strict time limit for completing each task.
+        However, if you have not found any indication of a possible
+        answer, you may move on to the next task. In that case,
+        simply enter "/" in the answer field.
+      </p>
+
+      <p>
+        Please try to answer each question to the best
+        of your ability.
+      </p>
+    </div>
+
     <label for="participantId">Participant ID</label>
     <input
       type="text"
@@ -559,6 +586,9 @@
     <div class="questionContent">
       <div class="experimentTitle" id="questionHeading"></div>
       <div id="questionText"></div>
+
+      <!-- additional question explanation -->
+       <div id="questionExplanation" hidden></div>
 
       <label for="questionAnswer">Your answer</label>
       <textarea

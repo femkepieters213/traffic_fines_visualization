@@ -1096,3 +1096,34 @@ text {
 #nextQuestion:hover {
   background: #36749c;
 }
+
+/* ADDITIONAL QUESTION EXPLANATION */
+
+/* Korte toelichting bij bepaalde analysevragen */
+#questionExplanation {
+  padding: 10px 12px;
+  margin-bottom: 18px;
+  background: #f3f5f7;
+  border-left: 3px solid steelblue;
+  border-radius: 4px;
+  font: 12px sans-serif;
+  line-height: 1.5;
+  color: #555;
+}
+
+#questionExplanation[hidden] {
+  display: none;
+}
+
+/* EXPERIMENT INTRODUCTION */
+
+.experimentIntroduction {
+  font: 13px sans-serif;
+  line-height: 1.5;
+  color: #444;
+  margin-bottom: 20px;
+}
+
+.experimentIntroduction p {
+  margin: 0 0 12px;
+}

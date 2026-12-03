@@ -4,13 +4,20 @@
 
 // analaysevragen in volgorde waarin ze worden getoond
 const questions = [
-    "Example question 1: what pattern do you observe?",
-    "Example question 2: which activities occur frequently?",
-    "Example question 3: what differences do you observe?",
-    "Example question 4: what can you conclude?",
-    "Example question 5: which cases stand out?",
-    "Example question 6: what other patterns do you identify?"
+    "Which activity(ies) are performed in batches?",
+    "Which activity most frequently occurs as the start event of a case? Which activity most frequently occurs as the end event of a case?",
+    "Which activities occur exclusively in cases with a relatively long throughput time?",
+    "Is there a connection between the number of events per case and batching behavior of certain activities? If so, describe the connection.",
+    "Which activity typically precedes 'send for credit collection'?",
+    "In cases where both activities occur, does 'payment' typically occur before or after 'add penalty'?",
+    "Consider only cases consisting of six or seven events. Between which two consecutive activities does the most time typically elapse?"
 ];
+
+// vragen waarvoor een bijkomende definitie wordt getoond
+const batchingQuestions = new Set([0,3]);
+
+const batchingExplanation = 
+  "Batching occurs when an activity is performed for a group of cases in a relatively short time span.";
 
 // sleutel voor tijdelijke opslag
 const storageKey = "dottedChartExperimentV1";
@@ -141,6 +148,17 @@ function renderQuestion() {
     `Question ${index + 1}`;
 
     $("questionText").textContent = questions[index];
+
+    // definitie van batching enkel tonen bij relevante vragen
+    const explanation = $("questionExplanation");
+
+    if (batchingQuestions.has(index)) {
+      explanation.textContent = batchingExplanation;
+      explanation.hidden = false;
+    } else {
+      explanation.textContent = "";
+      explanation.hidden = true;
+    }
 
     $("questionAnswer").value = state.draftAnswer || "";
 
